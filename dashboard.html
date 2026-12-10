@@ -25,6 +25,9 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 .bob{animation:bob 3.2s ease-in-out infinite}
 .petbg{background:linear-gradient(160deg,#FFE4EA,#FFF0E3)!important}
 @media (prefers-reduced-motion:reduce){.hop svg,.bob{animation:none}circle{animation:none!important}}
+@keyframes camIn{from{opacity:0;transform:translateY(24px) scale(.9)}}
+#cam:not(.hidden){animation:camIn .4s ease-out}#cam svg{width:4.75rem;height:4.75rem}
+@media (prefers-reduced-motion:reduce){#cam:not(.hidden){animation:none}}
 .dark{color-scheme:dark}
 .dark body{background-color:#14111A;background-image:radial-gradient(50rem 26rem at 90% -8%,rgba(255,154,98,.10),transparent),radial-gradient(40rem 26rem at -8% 6%,rgba(240,71,111,.12),transparent)}
 .dark header{background-color:rgba(20,17,26,.8)}
@@ -66,6 +69,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 
 <nav id="tabbar" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 flex overflow-x-auto" aria-label="하단 메뉴"></nav>
 <div id="onb" class="hidden fixed inset-0 z-[60] overflow-y-auto" style="background:linear-gradient(135deg,#FF6B8B,#FF9A62)"></div>
+<div id="cam" class="hidden fixed right-4 bottom-24 lg:bottom-6 z-40" role="status" aria-live="polite"></div>
 <div id="toast" role="status" class="fixed left-1/2 -translate-x-1/2 bottom-24 lg:bottom-8 bg-ink text-white text-sm font-semibold px-5 py-3 rounded-full opacity-0 pointer-events-none transition-opacity z-50"></div>
 
 <dialog id="addDlg">
@@ -101,7 +105,7 @@ const NAV=[['home','홈 대시보드','home','홈'],['vanity','나의 화장대'
 const PAL=['#F472B6','#FB923C','#38BDF8','#A78BFA','#2DD4BF'];
 const TAG={none:'일반',retinol:'레티놀',vitc:'비타민C',acid:'AHA/BHA'};
 const RULES=[['retinol','vitc','high','레티놀 + 비타민 C','산도(pH) 차이와 흡수 경로가 달라 자극과 홍반이 생길 수 있어요.','비타민C는 아침(AM), 레티놀은 저녁(PM)으로 시간대를 나눠 쓰세요.'],['retinol','acid','mid','AHA/BHA + 레티놀','각질 제거 성분이 겹쳐 장벽이 약해지고 과민 반응이 생길 수 있어요.','요일을 나눠 격일로 번갈아 쓰세요.'],['acid','vitc','mid','AHA/BHA + 비타민 C','산성 성분이 겹쳐 따갑고 건조해질 수 있어요.','각질 케어 날에는 비타민C를 쉬거나 시간대를 분리하세요.']];
-const demo=()=>({name:'박가은님',user:false,onboarded:false,skin:'',concerns:[],dark:typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').matches,weather:'sunny',today:[],streak:5,days:12,lastDone:false,hadConflict:false,nextId:9,products:[
+const demo=()=>({name:'박가은님',user:false,pet:{name:'몽실이',shape:'cat',color:'#F472B6',acc:'',owned:[],stars:30},sayI:0,onboarded:false,skin:'',concerns:[],dark:typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').matches,weather:'sunny',today:[],streak:5,days:12,lastDone:false,hadConflict:false,nextId:9,products:[
 {id:1,kind:'jar',c:'#F472B6',brand:'이니스프리',name:'레티놀 C카 크림',form:'수분 크림 제형',slot:'PM',tag:'retinol',ings:'레티놀 0.1% · 나이아신아마이드',price:45000,idle:3,opened:45,pao:365},
 {id:2,kind:'dropper',c:'#FB923C',brand:'라로슈포제',name:'비타민 C 세럼',form:'고농도 에센스 제형',slot:'AM',tag:'vitc',ings:'순수 비타민 C 15%',price:32000,idle:2,opened:150,pao:180},
 {id:3,kind:'bottle',c:'#38BDF8',brand:'라운드랩',name:'1025 독도 토너',form:'워터 토너 제형',slot:'ALL',tag:'none',ings:'판테놀 · 알란토인 · 해양심층수',price:18000,idle:1,opened:20,pao:365},
@@ -127,14 +131,56 @@ const lv=s=>LV.find(l=>s<l.m);
 const ART=(k,c)=>{const d='#2B2433',w=y=>`<rect x="21" y="${y}" width="22" height="12" rx="2" fill="#fff" opacity=".7"/>`;return `<svg viewBox="0 0 64 64" class="h-24 w-24 drop-shadow" aria-hidden="true">${{jar:`<rect x="13" y="20" width="38" height="12" rx="3" fill="${d}"/><rect x="9" y="32" width="46" height="24" rx="9" fill="${c}"/><rect x="19" y="38" width="26" height="10" rx="2" fill="#fff" opacity=".7"/>`,dropper:`<rect x="27" y="3" width="10" height="13" rx="5" fill="${d}"/><rect x="24" y="14" width="16" height="7" rx="2" fill="${d}"/><rect x="17" y="21" width="30" height="38" rx="8" fill="${c}"/>${w(36)}`,bottle:`<rect x="25" y="4" width="14" height="10" rx="2" fill="${d}"/><rect x="28" y="14" width="8" height="6" fill="${c}"/><rect x="16" y="20" width="32" height="40" rx="9" fill="${c}"/>${w(34)}`,tube:`<rect x="14" y="3" width="36" height="6" rx="2" fill="${c}"/><path d="M15 9h34l-4 38H19z" fill="${c}"/><rect x="22" y="47" width="20" height="12" rx="3" fill="${d}"/><rect x="21" y="20" width="22" height="14" rx="2" fill="#fff" opacity=".7"/>`,lip:`<rect x="21" y="32" width="22" height="26" rx="4" fill="${d}"/><path d="M24 32V16l16-8v24z" fill="${c}"/><rect x="21" y="32" width="22" height="4" fill="#fff" opacity=".35"/>`}[k]||''}</svg>`};
 const SLOT={AM:['아침','bg-amber-50 text-amber-700','sun'],PM:['저녁','bg-violet-50 text-violet-600','moon'],ALL:['상시','bg-emerald-50 text-emerald-700','drop']};
 
-function pet(L){const k=L.f,st='stroke="#191F28" stroke-width="5" stroke-linecap="round" fill="none"';
-const mouth={sad:`<path d="M80 136Q100 118 120 136" ${st}/>`,flat:`<path d="M82 130H118" ${st}/>`,smile:`<path d="M80 125Q100 145 120 125" ${st}/>`,happy:'<path d="M78 122Q100 152 122 122Z" fill="#191F28"/>'}[k];
-const eyes=k==='sad'?`<path d="M72 98L88 106M128 98L112 106" ${st}/>`:k==='happy'?`<path d="M72 104Q80 92 88 104M112 104Q120 92 128 104" ${st}/>`:'<circle cx="80" cy="102" r="6" fill="#191F28"/><circle cx="120" cy="102" r="6" fill="#191F28"/>';
+const BODY={round:c=>`<path d="M100 40C150 40 170 90 165 130C160 168 132 180 100 180C68 180 40 168 35 130C30 90 50 40 100 40Z" fill="${c}"/>`,cloud:c=>`<g fill="${c}"><circle cx="66" cy="128" r="38"/><circle cx="134" cy="128" r="38"/><circle cx="100" cy="98" r="46"/><rect x="66" y="128" width="68" height="38" rx="10"/></g>`};
+const DY={round:0,cloud:12};
+const NOSE='<ellipse cx="100" cy="116" rx="6" ry="4.5" fill="#2A2030"/>';
+const SP={
+cat:{n:'고양이',b:'round',tp:42,back:c=>`<path d="M50 70L42 20L90 48Z" fill="${c}"/><path d="M150 70L158 20L110 48Z" fill="${c}"/><path d="M54 58L50 34L72 46Z" fill="#FBCFE8"/><path d="M146 58L150 34L128 46Z" fill="#FBCFE8"/>`,front:()=>`<path d="M95 114L105 114L100 121Z" fill="#FB7185"/><path d="M44 124L22 120M44 132L22 134M156 124L178 120M156 132L178 134" stroke="#2A2030" stroke-width="3" stroke-linecap="round"/>`},
+bear:{n:'곰',b:'round',tp:42,back:c=>`<circle cx="58" cy="52" r="24" fill="${c}"/><circle cx="142" cy="52" r="24" fill="${c}"/><circle cx="58" cy="52" r="12" fill="#FBCFE8"/><circle cx="142" cy="52" r="12" fill="#FBCFE8"/>`,front:()=>`<ellipse cx="100" cy="130" rx="26" ry="18" fill="#fff" opacity=".75"/>${NOSE}`},
+rabbit:{n:'토끼',b:'round',tp:42,back:c=>`<ellipse cx="76" cy="32" rx="14" ry="32" fill="${c}"/><ellipse cx="124" cy="32" rx="14" ry="32" fill="${c}"/><ellipse cx="76" cy="34" rx="7" ry="22" fill="#FBCFE8"/><ellipse cx="124" cy="34" rx="7" ry="22" fill="#FBCFE8"/>`,front:()=>`<path d="M95 114L105 114L100 121Z" fill="#FB7185"/>`},
+hamster:{n:'햄스터',b:'cloud',tp:54,back:c=>`<circle cx="60" cy="68" r="16" fill="${c}"/><circle cx="140" cy="68" r="16" fill="${c}"/><circle cx="60" cy="68" r="8" fill="#FBCFE8"/><circle cx="140" cy="68" r="8" fill="#FBCFE8"/>`,front:()=>`<ellipse cx="100" cy="142" rx="38" ry="24" fill="#fff" opacity=".6"/><ellipse cx="100" cy="128" rx="6" ry="4.5" fill="#2A2030"/>`},
+hedgehog:{n:'고슴도치',b:'round',tp:42,back:()=>`<path d="M34 120L24 96L44 98L34 70L58 80L56 50L78 64L88 36L100 54L112 36L122 64L144 50L142 80L166 70L156 98L176 96L166 120Z" fill="#8B7280"/>`,front:()=>`<ellipse cx="100" cy="124" rx="54" ry="46" fill="#FFF3E8" opacity=".92"/>${NOSE}`},
+sheep:{n:'양',b:'cloud',tp:54,back:()=>`<ellipse cx="50" cy="118" rx="16" ry="9" fill="#FFF3E8" transform="rotate(-22 50 118)"/><ellipse cx="150" cy="118" rx="16" ry="9" fill="#FFF3E8" transform="rotate(22 150 118)"/>`,front:()=>`<ellipse cx="100" cy="134" rx="46" ry="40" fill="#FFF3E8"/>${'<ellipse cx="100" cy="128" rx="6" ry="4.5" fill="#2A2030"/>'}`}};
+const ACC={bow:['리본',20],shades:['선글라스',30],crown:['왕관',50]};
+const mini=(k,c)=>`<svg viewBox="0 0 200 200" class="w-9 h-9" aria-hidden="true">${SP[k].back(c)}${BODY[SP[k].b](c)}${SP[k].front(c)}</svg>`;
+const OUT={umbrella:['우산','비가 오는 날'],scarf:['목도리','추운 날'],mask:['마스크','미세먼지 나쁜 날'],sun:['선글라스','자외선 강한 날']};
+const outfitNow=()=>{const w=wxNow();if(!w||S.pet.outfit===false)return '';const c=wcat(w);return c==='rain'?'umbrella':(c==='snow'||w.t<=5)?'scarf':(w.pm25||0)>=36?'mask':(c==='sunny'&&w.uv>=6)?'sun':''};
+const STG=[[0,'아기'],[5,'성장'],[15,'반짝']];
+const stg=d=>STG.reduce((a,x,i)=>d>=x[0]?i:a,0);
+function stageInfo(){const i=stg(S.days),nx=STG[i+1];return{i,n:STG[i][1],nx,left:nx?nx[0]-S.days:0,pct:nx?Math.round((S.days-STG[i][0])/(nx[0]-STG[i][0])*100):100}}
+const outfitLine=()=>{const o=outfitNow();return o?`<p class="text-xs text-slate-500 mt-1">오늘의 의상: ${OUT[o][0]} (${OUT[o][1]})</p>`:''};
+const stageHTML=()=>{const si=stageInfo();return `<div class="mt-3 text-left"><div class="flex justify-between text-xs text-slate-500"><span>${si.nx?`다음 단계 '${si.nx[1]}'까지 ${si.left}일`:'최고 단계 달성!'}</span><span>루틴 ${S.days}일째</span></div><div class="h-1.5 rounded-full bg-white/70 overflow-hidden mt-1"><div class="h-full rounded-full bg-amber-400" style="width:${si.pct}%"></div></div></div>`};
+function pet(L){const p=S.pet,sp=SP[SP[p.shape]?p.shape:'cat'],k=L.f,dy=DY[sp.b],tp=sp.tp,sg=stg(S.days),sc=[.78,.92,1][sg],ot=outfitNow(),st='stroke="#2A2030" stroke-width="5" stroke-linecap="round" fill="none"';
+const mouth={sad:`<path d="M80 136Q100 118 120 136" ${st}/>`,flat:`<path d="M82 130H118" ${st}/>`,smile:`<path d="M80 125Q100 145 120 125" ${st}/>`,happy:'<path d="M78 122Q100 152 122 122Z" fill="#2A2030"/>'}[k];
+const eyes=k==='sad'?`<path d="M72 98L88 106M128 98L112 106" ${st}/>`:k==='happy'?`<path d="M72 104Q80 92 88 104M112 104Q120 92 128 104" ${st}/>`:'<circle cx="80" cy="102" r="6" fill="#2A2030"/><circle cx="120" cy="102" r="6" fill="#2A2030"/>';
+const ca=k==='happy'?.85:.55,cx=sg?10:13,cy=sg?6:8,cheek=k==='sad'?'':`<ellipse cx="64" cy="122" rx="${cx}" ry="${cy}" fill="#FB7185" opacity="${ca}"/><ellipse cx="136" cy="122" rx="${cx}" ry="${cy}" fill="#FB7185" opacity="${ca}"/>`;
+const dot=(x,y)=>`<circle cx="${x}" cy="${y}" r="7" fill="#FCA5A5" opacity=".6"/><circle cx="${x}" cy="${y}" r="3.5" fill="#E11D48"/>`;
+const pim=k==='sad'?dot(70,88)+dot(128,118)+dot(88,150)+dot(118,84):k==='flat'?dot(130,112):'';
+const gloss=k==='smile'||k==='happy'?`<ellipse cx="72" cy="${64+dy}" rx="16" ry="8" fill="#fff" opacity="${k==='happy'?.65:.4}" transform="rotate(-30 72 ${64+dy})"/>`:'';
 const star=(x,y)=>`<path transform="translate(${x} ${y})" d="M0-9 2.5-2.5 9 0 2.5 2.5 0 9-2.5 2.5-9 0-2.5-2.5Z" fill="#FBBF24"/>`;
-const extra=k==='happy'?star(155,58)+star(40,72):k==='sad'?'<path d="M146 70q8 12 0 18-8-6 0-18z" fill="#60A5FA"/>':'';
-const cheek=k==='sad'?'':'<ellipse cx="66" cy="120" rx="10" ry="6" fill="#FDA4AF" opacity=".7"/><ellipse cx="134" cy="120" rx="10" ry="6" fill="#FDA4AF" opacity=".7"/>';
-const sprout=k==='sad'?'<path d="M100 38Q96 24 88 22M100 38Q108 28 114 34" stroke="#94A3B8" stroke-width="5" fill="none" stroke-linecap="round"/>':'<path d="M100 38Q98 22 84 20Q86 34 100 38Q102 22 118 20Q116 34 100 38" fill="#22C55E"/>';
-return `<svg viewBox="0 0 200 200" class="w-44 h-44 mx-auto" role="img" aria-label="피부 캐릭터"><ellipse cx="100" cy="172" rx="55" ry="9" fill="#000" opacity=".07"/><path d="M100 38C150 38 168 92 162 130C156 168 130 178 100 178C70 178 44 168 38 130C32 92 50 38 100 38Z" fill="${L.b}"/>${sprout}${cheek}${eyes}${mouth}${extra}</svg>`}
+const extra=(k==='happy'?star(160,56)+star(36,74)+star(152,150):k==='sad'?`<path d="M148 ${70+dy}q8 12 0 18-8-6 0-18z" fill="#60A5FA"/>`:'')+(sg===2?star(176,104)+star(24,124):'');
+const spr='';
+const shades=`<g transform="translate(0 ${dy})"><rect x="62" y="92" width="32" height="20" rx="8" fill="#191F28"/><rect x="106" y="92" width="32" height="20" rx="8" fill="#191F28"/><path d="M94 100H106" stroke="#191F28" stroke-width="4"/></g>`;
+const ac={bow:`<g transform="translate(100 ${tp+2})"><path d="M0 0L-24-14V14ZM0 0L24-14V14Z" fill="#F0476F"/><circle r="6" fill="#BE123C"/></g>`,crown:`<path d="M72 ${tp+8}L78 ${tp-16}L92 ${tp-2}L100 ${tp-20}L108 ${tp-2}L122 ${tp-16}L128 ${tp+8}Z" fill="#FBBF24" stroke="#B45309" stroke-width="3" stroke-linejoin="round"/>`,shades}[p.acc]||'';
+const sy=150+Math.round(dy*.6),out={umbrella:'<g transform="translate(146 50) rotate(16)"><path d="M0 0V74" stroke="#334155" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M-46 0A46 38 0 0 1 46 0Q31 9 23 0Q8 9 0 0Q-8 9-23 0Q-31 9-46 0Z" fill="#60A5FA"/><path d="M0-38V0" stroke="#2563EB" stroke-width="3"/></g><path d="M30 40l-5 12M52 22l-5 12M20 70l-5 12" stroke="#93C5FD" stroke-width="3" stroke-linecap="round"/>',scarf:`<rect x="50" y="${sy}" width="100" height="17" rx="8" fill="#EF4444"/><rect x="118" y="${sy+8}" width="17" height="32" rx="7" fill="#DC2626"/><path d="M62 ${sy+4}v9M80 ${sy+4}v9M98 ${sy+4}v9" stroke="#FCA5A5" stroke-width="3" stroke-linecap="round"/>`,mask:`<g transform="translate(0 ${dy})"><path d="M66 118Q100 112 134 118V142Q100 156 66 142Z" fill="#E2E8F0" stroke="#94A3B8" stroke-width="3"/><path d="M66 124L52 118M134 124L148 118" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/></g>`,sun:p.acc==='shades'?'':shades}[ot]||'';
+const aura=sg===2?`<defs><radialGradient id="aura"><stop offset="55%" stop-color="${p.color}" stop-opacity=".35"/><stop offset="100%" stop-color="${p.color}" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="112" r="98" fill="url(#aura)"/>`:'';
+const f={sad:'saturate(.3) brightness(.92)',flat:'saturate(.65)',smile:'none',happy:'saturate(1.15) brightness(1.05)'}[k];
+return `<svg viewBox="0 0 200 200" class="w-48 h-48 mx-auto" role="img" aria-label="${esc(p.name)} 캐릭터"><ellipse cx="100" cy="186" rx="${55*sc}" ry="8" fill="#000" opacity=".07"/>${aura}<g transform="translate(100 184) scale(${sc}) translate(-100 -184)"><g style="filter:${f}">${sp.back(p.color)}${BODY[sp.b](p.color)}${sp.front(p.color)}</g>${gloss}${pim}<g transform="translate(0 ${dy})">${cheek}${eyes}${mouth}</g>${spr}${out}${ac}${extra}</g></svg>`}
+const toggles=()=>`<div class="grid sm:grid-cols-2 gap-2 text-sm">${[['otog','날씨 의상 자동으로 입기',S.pet.outfit!==false],['ctog','다른 탭에서 캐릭터 알림 받기',S.pet.cameo!==false]].map(t=>`<button data-act="${t[0]}" role="switch" aria-checked="${t[2]}" class="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3.5 text-left"><span class="font-medium">${t[1]}</span><span class="w-10 h-6 rounded-full p-0.5 transition shrink-0 ${t[2]?'bg-brand':'bg-slate-300'}"><span class="block w-5 h-5 rounded-full bg-white transition ${t[2]?'translate-x-4':''}"></span></span></button>`).join('')}</div>`;
+function petSay(){const n=[],w=wxNow(),z=sleeping(),e=expiring(),c=confToday();
+ if(c.length)n.push('잠깐! '+c[0][3]+' 같이 쓰면 나 따가워!');
+ if(w){if(w.uv>=6)n.push('오늘 자외선 '+w.uv+'이야. 선스크린 꼭 발라줘!');if(wcat(w)==='rain')n.push('비 오는 날이라 촉촉해서 좋아. 가볍게 발라줘!');if(w.h<=35||w.t<=5)n.push('오늘 너무 건조해. 보습 듬뿍 부탁해!');if((w.pm25||0)>=36)n.push('미세먼지가 나쁘대. 집에 오면 꼼꼼히 세안해줘!')}
+ if(e[0])n.push(e[0].name+' D-'+left(e[0])+'이야. 얼른 써줘!');
+ if(z[0])n.push(z[0].name+' 못 만난 지 '+z[0].idle+'일째야. 보고 싶대…');
+ if(S.lastDone)n.push('오늘 루틴 완료! 내일도 같이하자.');
+ if(S.streak>=3)n.push('벌써 '+S.streak+'일 연속이야! 대단해.');
+ n.push(lv(score()).g);return n[(S.sayI||0)%n.length]}
+function creator(){const p=S.pet,sw=['#F472B6','#FB923C','#FACC15','#34D399','#38BDF8','#A78BFA'],on=(b)=>b?'border-brand bg-brand/10':'border-slate-200 bg-white';
+return `<div class="rounded-2xl bg-slate-50 p-4 space-y-4"><div class="flex items-center justify-between"><h3 class="font-bold">내 캐릭터 꾸미기</h3><span class="pill bg-amber-100 text-amber-800">★ ${p.stars}</span></div>
+<input id="petName" class="inp" value="${esc(p.name)}" maxlength="8" placeholder="캐릭터 이름" aria-label="캐릭터 이름">
+<div><p class="text-xs font-semibold text-slate-500 mb-2">캐릭터</p><div class="flex flex-wrap gap-2" role="group" aria-label="캐릭터">${Object.keys(SP).map(k=>{const cur=(SP[p.shape]?p.shape:'cat')===k;return `<button data-ps="${k}" aria-pressed="${cur}" aria-label="${SP[k].n}" class="w-[4.5rem] py-2 rounded-xl border-2 flex flex-col items-center gap-1 transition ${on(cur)}">${mini(k,p.color)}<span class="text-[11px] font-semibold">${SP[k].n}</span></button>`}).join('')}</div></div>
+<div><p class="text-xs font-semibold text-slate-500 mb-2">색</p><div class="flex gap-2" role="group" aria-label="색">${sw.map(c=>`<button data-pc="${c}" aria-pressed="${p.color===c}" aria-label="색상 ${c}" class="w-8 h-8 rounded-full border-2 transition ${p.color===c?'border-ink ring-2 ring-brand/40':'border-white'}" style="background:${c}"></button>`).join('')}</div></div>
+<div><p class="text-xs font-semibold text-slate-500 mb-2">악세서리 <span class="font-normal">(루틴을 완료하면 별 +10)</span></p><div class="flex flex-wrap gap-2" role="group" aria-label="악세서리"><button data-pa="" aria-pressed="${!p.acc}" class="px-3 py-1.5 rounded-xl text-sm font-semibold border-2 ${on(!p.acc)}">없음</button>${Object.keys(ACC).map(k=>{const o=p.owned.includes(k);return `<button data-pa="${k}" aria-pressed="${p.acc===k}" class="px-3 py-1.5 rounded-xl text-sm font-semibold border-2 ${on(p.acc===k)}">${ACC[k][0]} <span class="text-xs ${o?'text-emerald-600':'text-amber-600'}">${o?'보유':'★'+ACC[k][1]}</span></button>`}).join('')}</div></div></div>`}
 
 const stat=(l,v,sub,t,tone,i,tint)=>`<button data-tab="${t}" class="card !p-5 text-left hover:-translate-y-1 hover:shadow-lg transition"><div class="w-10 h-10 rounded-xl grid place-items-center ${tint}">${ic(i)}</div><p class="text-sm text-slate-500 mt-4">${l}</p><p class="text-2xl font-bold mt-1">${v}</p><span class="pill mt-2 ${tone}">${sub}</span></button>`;
 const TIPS={'':'피부 타입을 설정하면 맞춤 팁을 보여드려요.','건성':'세안 후 3분 안에 수분 토너와 보습 크림을 바르면 수분 손실을 줄일 수 있어요.','지성':'유분이 많아도 수분 보습은 필수예요. 가벼운 젤 타입을 추천해요.','복합성':'T존은 가볍게, 볼은 보습을 더해 부위별로 나눠 발라보세요.','민감성':'새 제품은 팔 안쪽에 먼저 테스트하고, 활성 성분은 한 번에 하나씩 추가하세요.','중성':'지금 루틴을 유지하면서 자외선 차단만 꾸준히 챙겨주세요.'};
@@ -189,9 +235,9 @@ return head('잠든 돈','30일 넘게 쓰지 않은 제품을 찾아 금액으�
 pet(){const s=score(),L=lv(s),z=sleeping(),c=confToday();
 const B=[['3일 연속',S.streak>=3],['7일 연속',S.streak>=7],['충돌 0회',!S.hadConflict&&S.days>0],['잠든 제품 0개',!z.length&&S.products.length>0]];
 return head('피부 키우기','오늘 쓴 제품을 체크하고 루틴을 지켜 캐릭터를 키워요.')+`<div class="grid lg:grid-cols-5 gap-6 items-start">
-<section class="card lg:col-span-2"><div id="pet" class="petbg rounded-2xl p-6 text-center"><span class="pill bg-brand text-white mb-2">${s}점</span><div class="bob">${pet(L)}</div><p class="text-xl font-bold mt-2">${L.n}</p><p class="text-sm text-slate-600">${L.g}</p><div class="h-3 bg-white/70 rounded-full overflow-hidden mt-4"><div class="h-full rounded-full transition-all duration-500" style="width:${s}%;background:${L.c}"></div></div></div>
+<section class="card lg:col-span-2"><div id="pet" class="petbg rounded-2xl p-6 text-center"><div class="flex justify-center gap-2 mb-3"><span class="pill bg-brand text-white">피부 ${s}점</span><span class="pill bg-amber-100 text-amber-800">★ ${S.pet.stars}</span></div><div class="relative mx-auto max-w-xs rounded-2xl bg-white px-4 py-3 text-sm font-semibold shadow mb-4" aria-live="polite">${esc(petSay())}<span class="absolute -bottom-1.5 left-1/2 w-3 h-3 bg-white rotate-45 -translate-x-1/2"></span></div><button data-act="say" class="bob block mx-auto rounded-full" aria-label="${esc(S.pet.name)}와 이야기하기">${pet(L)}</button><p class="text-xl font-bold mt-2">${esc(S.pet.name)} <span class="pill bg-brand/10 text-brand align-middle">${stageInfo().n} 단계</span></p><p class="text-sm text-slate-600">${L.n} · ${L.g}</p>${outfitLine()}${stageHTML()}<div class="h-3 bg-white/70 rounded-full overflow-hidden mt-4"><div class="h-full rounded-full transition-all duration-500" style="width:${s}%;background:${L.c}"></div></div></div>
 <div class="grid grid-cols-2 gap-3 text-center mt-4"><div class="rounded-xl bg-slate-50 p-3"><p class="text-2xl font-bold text-brand">${S.streak}일</p><p class="text-xs text-slate-500">연속 루틴</p></div><div class="rounded-xl bg-slate-50 p-3"><p class="text-2xl font-bold">${S.days}일</p><p class="text-xs text-slate-500">총 기록</p></div></div></section>
-<section class="card lg:col-span-3 space-y-5"><div><h3 class="font-bold">오늘 쓴 제품</h3><p class="text-sm text-slate-500 mt-1">사용한 제품을 눌러 체크하세요. 성분이 충돌하면 점수가 깎여요.</p></div>
+<section class="card lg:col-span-3 space-y-5">${creator()}${toggles()}<div><h3 class="font-bold">오늘 쓴 제품</h3><p class="text-sm text-slate-500 mt-1">사용한 제품을 눌러 체크하세요. 성분이 충돌하면 점수가 깎여요.</p></div>
 <div class="flex flex-wrap gap-2">${S.products.map(p=>{const on=S.today.includes(p.id);return `<button data-use="${p.id}" aria-pressed="${on}" class="px-3 py-1.5 rounded-xl text-sm font-semibold border transition ${on?'bg-brand text-white border-brand':'bg-white text-slate-600 border-slate-200 hover:border-brand/50'}">${esc(p.name)}</button>`}).join('')}</div>
 ${c.length?`<div role="alert" class="rounded-xl bg-rose-50 text-rose-600 text-sm font-semibold p-3.5">충돌 조합 감지: ${c.map(x=>x[3]).join(', ')} · 아침/저녁으로 나눠 쓰세요.</div>`:''}
 <div><p class="text-sm font-semibold mb-2">뱃지</p><div class="flex flex-wrap gap-2">${B.map(b=>`<span class="pill !px-3 !py-1.5 ${b[1]?'bg-amber-100 text-amber-800':'bg-slate-100 text-slate-400'}">${b[0]}</span>`).join('')}</div></div>
@@ -215,7 +261,7 @@ async function loadWx(){if(wxBusy)return;wxBusy=true;
   const c=a.current,d=a.daily,k=b&&b.current;
   WXD={t:c.temperature_2m,ft:c.apparent_temperature,h:c.relative_humidity_2m,code:c.weather_code,day:!!c.is_day,uv:d.uv_index_max[0],hi:d.temperature_2m_max[0],lo:d.temperature_2m_min[0],pop:d.precipitation_probability_max[0],pm25:k?k.pm2_5:null,pm10:k?k.pm10:null,at:new Date()};wxErr=false}
  catch(e){wxErr=true}
- wxBusy=false;if(tab==='weather')render()}
+ wxBusy=false;if(tab==='weather'||tab==='pet')render()}
 const maybeWx=()=>{if(!WXD||Date.now()-WXD.at>6e5)loadWx()};
 function rx(w,cat){const sk=S.skin,uvH=w.uv>=6,dust=(w.pm25||0)>=36||(w.pm10||0)>=81,cold=w.t<=5,harsh=w.h<=35||cold,dry=harsh||sk==='건성',humid=w.h>=80||cat==='rain',oily=sk==='지성',sens=sk==='민감성';
  const fp=(re,tag,sl)=>S.products.find(p=>(!re||re.test(p.name))&&(!tag||p.tag===tag)&&(!sl||p.slot===sl||p.slot==='ALL')),nm=(p,f)=>p?p.name:f;
@@ -259,6 +305,16 @@ const body=st===0?`<h2 class="text-2xl font-bold">피부 타입이 어떻게 되
 :st===1?`<h2 class="text-2xl font-bold">요즘 신경 쓰이는 고민은?</h2><p class="text-sm text-slate-500 mt-1">여러 개 골라도 좋아요.</p><div class="flex flex-wrap gap-2 mt-6">${CN.map(c=>`<button data-oc="${c}" aria-pressed="${ob.cs.includes(c)}" ${o(ob.cs.includes(c),'px-4 py-2.5 text-sm font-semibold')}>${c}</button>`).join('')}</div>`
 :`<h2 class="text-2xl font-bold">마지막으로, 이름을 알려주세요</h2><input id="obName" class="inp mt-6" value="${esc(ob.name)}" placeholder="이름 (예: 가은)" aria-label="이름"><div class="mt-4 rounded-2xl bg-slate-50 p-4 text-sm"><b>${esc(ob.type)}</b> 피부 · ${ob.cs.join(', ')||'기본 케어'}</div>`;
 return `<div class="min-h-full grid place-items-center p-4"><div class="card relative w-full max-w-lg !p-7 sm:!p-9 shadow-2xl"><div class="flex items-center gap-2 mb-6"><div class="w-8 h-8 rounded-lg bg-brand text-white grid place-items-center font-black text-xs">SC</div><span class="font-extrabold">SkinClash</span><div class="ml-auto flex gap-1.5">${[0,1,2].map(i=>`<span class="h-1.5 rounded-full transition-all ${i===st?'w-6 bg-brand':'w-1.5 bg-slate-200'}"></span>`).join('')}</div>${S.onboarded?'<button data-act="oclose" class="ml-2 text-slate-400 text-xl leading-none" aria-label="닫기">&times;</button>':''}</div>${body}<div class="flex gap-2 mt-8">${st?'<button data-act="oback" class="btn-g">이전</button>':''}<button data-act="${st===2?'ofin':'onext'}" class="btn-p flex-1" ${st===0&&!ob.type?'disabled':''}>${st===2?'시작하기':'다음'}</button></div></div></div>`}
+let camT=0,lastTab='home',camTm=0;
+const hideCam=()=>{clearTimeout(camTm);$('#cam').classList.add('hidden')};
+function camLine(t){const z=sleeping(),e=expiring(),c=confAll(),w=wxNow(),n=S.pet.name,o=outfitNow();
+ return {home:o?'오늘은 '+OUT[o][0]+' 챙겼어! 같이 관리하자.':n+' 여기 있어! 오늘도 같이 관리하자.',vanity:S.products.length+'개나 있네! 다 잘 쓰고 있어?',conflict:c.length?c[0][3]+' 조합 조심해야 해!':'충돌이 없어서 마음이 놓여.',expiry:e[0]?e[0].name+' D-'+left(e[0])+'! 먼저 써줘.':'기한 걱정은 없어 보여!',weather:w&&w.uv>=6?'자외선 강한 날엔 선스크린 필수야!':'날씨 체크 굿! 오늘 루틴 확인해봐.',sleep:z[0]?z[0].name+' 보고 싶대… 오늘 한 번 써줘.':'잠든 제품이 없어! 최고야.',chat:'궁금한 거 있으면 편하게 물어봐!'}[tab]||''}
+function maybeCam(){const p=S.pet,day=new Date().toDateString();if(p.cameo===false||!S.onboarded||ob.open)return;
+ if(S.camDay!==day){S.camDay=day;S.camN=0}
+ if(S.camN>=4||(camT&&(Date.now()-camT<30000||Math.random()>.6)))return;
+ camT=Date.now();S.camN++;const L=lv(score());
+ $('#cam').innerHTML=`<div class="flex items-end gap-2"><div class="relative max-w-[13rem] rounded-2xl bg-white px-3.5 py-2.5 text-sm font-semibold shadow-xl mb-6">${esc(camLine(tab))}<button data-act="camx" aria-label="닫기" class="absolute -top-2 -left-2 w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs leading-none">&times;</button></div><button data-act="campet" aria-label="${esc(p.name)} 만나러 가기">${pet(L)}</button></div>`;
+ $('#cam').classList.remove('hidden');clearTimeout(camTm);camTm=setTimeout(hideCam,7000)}
 const TITLES=Object.fromEntries(NAV.map(n=>[n[0],n[1]]));
 const CHAT=[
 ['레티놀이랑 수분크림 섞어도 돼요?',/섞/,'처음엔 수분크림을 먼저 바르거나 1:1로 섞어 바르는 "샌드위치법"이 자극을 줄여줘요.'],
@@ -295,10 +351,14 @@ function render(){
  const m=$('#msgs');if(m)m.scrollTop=m.scrollHeight;
  const ta=$('#tabbar [aria-current]');if(ta&&ta.scrollIntoView)ta.scrollIntoView({inline:'center',block:'nearest'});
  fx();
+ if(tab!==lastTab){lastTab=tab;if(tab==='pet')hideCam();else maybeCam()}
  save();
 }
-document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data-act],[data-use],[data-del],[data-w],[data-q],[data-ot],[data-oc]');if(!t)return;const d=t.dataset;
- if(d.tab){tab=d.tab;if(tab==='weather')maybeWx();render();scrollTo(0,0)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data-act],[data-use],[data-del],[data-w],[data-q],[data-ot],[data-oc],[data-ps],[data-pc],[data-pa]');if(!t)return;const d=t.dataset;
+ if(d.tab){tab=d.tab;if(tab==='weather'||tab==='pet')maybeWx();render();scrollTo(0,0)}
+ else if(d.pa!==undefined){const k=d.pa,p=S.pet;if(!k)p.acc='';else if(p.owned.includes(k))p.acc=p.acc===k?'':k;else if(p.stars>=ACC[k][1]){p.stars-=ACC[k][1];p.owned.push(k);p.acc=k;toast(ACC[k][0]+'을(를) 샀어요!')}else toast('별이 부족해요. 루틴을 완료하면 별을 받아요');hop=true;render()}
+ else if(d.ps){S.pet.shape=d.ps;hop=true;render()}
+ else if(d.pc){S.pet.color=d.pc;hop=true;render()}
  else if(d.w){S.wx=d.w;if(d.w==='live')maybeWx();render()}
  else if(d.ot){ob.type=d.ot;render()}
  else if(d.oc){const i=ob.cs.indexOf(d.oc);if(i>-1)ob.cs.splice(i,1);else ob.cs.push(d.oc);render()}
@@ -312,6 +372,11 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data
   case'onext':ob.step++;render();break;
   case'oback':ob.step--;render();break;
   case'ofin':{const n=(ob.name||'').trim().replace(/님$/,'');S.skin=ob.type;S.concerns=[...ob.cs];if(n)S.name=n+'님';S.onboarded=true;ob.open=false;ob.step=0;render();toast('프로필을 저장했어요');break}
+  case'otog':S.pet.outfit=S.pet.outfit===false;render();break;
+  case'ctog':S.pet.cameo=S.pet.cameo===false;if(S.pet.cameo===false)hideCam();render();break;
+  case'camx':hideCam();break;
+  case'campet':hideCam();tab='pet';maybeWx();render();scrollTo(0,0);break;
+  case'say':S.sayI=(S.sayI||0)+1;hop=true;render();break;
   case'wxr':WXD=null;wxErr=false;loadWx();render();break;
   case'openAdd':$('#addDlg').showModal();break;
   case'openLogin':$('#loginDlg').showModal();break;
@@ -320,14 +385,14 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data
   case'demo':S.user=true;S.name='박가은님';$('#loginDlg').close();render();toast('박가은 데모 계정으로 로그인했어요');break;
   case'logout':S.user=false;render();break;
   case'done':if(!S.today.length){toast('오늘 쓴 제품을 먼저 선택해 주세요');break}
-   if(confToday().length){S.hadConflict=true;S.streak=0;toast('충돌 조합으로 연속 기록이 끊겼어요')}else{S.streak++;toast('루틴 완료! 연속 '+S.streak+'일째')}
-   S.days++;S.lastDone=true;hop=true;render();break;
+   if(confToday().length){S.hadConflict=true;S.streak=0;toast('충돌 조합으로 연속 기록이 끊겼어요')}else{S.streak++;S.pet.stars+=10;toast('루틴 완료! 연속 '+S.streak+'일째 · 별 +10')}
+   {const b=stg(S.days);S.days++;if(stg(S.days)>b){const nm=S.pet.name,g=STG[stg(S.days)][1];setTimeout(()=>toast(nm+', \''+g+'\' 단계로 성장했어요!'),1900)}}S.lastDone=true;hop=true;render();break;
   case'next':if(!S.lastDone)S.streak=0;S.products.forEach(p=>{p.idle=S.today.includes(p.id)?1:p.idle+1;p.opened++});S.today=[];S.lastDone=false;render();toast('하루가 지났어요');break;
-  case'reset':S={...demo(),dark:S.dark,onboarded:true,skin:S.skin,concerns:S.concerns,name:S.name,user:S.user};render();toast('데모 데이터로 초기화했어요');break;
+  case'reset':S={...demo(),pet:S.pet,dark:S.dark,onboarded:true,skin:S.skin,concerns:S.concerns,name:S.name,user:S.user};render();toast('데모 데이터로 초기화했어요');break;
   case'share':{const t=`내 화장대에는 ${won(sleepSum())}어치가 잠들어 있대요 😱 (${sleeping().length}개 방치) - SkinClash`;
    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('복사했어요!')).catch(()=>prompt('아래 문구를 복사하세요',t));break}
  }});
-document.addEventListener('input',e=>{if(e.target.id==='obName')ob.name=e.target.value});
+document.addEventListener('input',e=>{if(e.target.id==='obName')ob.name=e.target.value;if(e.target.id==='petName'){S.pet.name=e.target.value.slice(0,8)||'몽실이';save()}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id;
  if(f==='addForm'){const tag=$('#fTag').value;S.products.push({id:S.nextId++,kind:['jar','dropper','bottle','tube'][S.nextId%4],c:PAL[S.nextId%5],brand:'',name:$('#fName').value.trim(),form:'직접 등록',slot:$('#fSlot').value,tag,ings:tag==='none'?'직접 등록한 제품':TAG[tag]+' 포함',price:+$('#fPrice').value,idle:0,opened:Math.max(0,+$('#fOpened').value||0),pao:+$('#fPao').value||365});e.target.reset();$('#addDlg').close();render();toast('제품을 등록했어요')}
  if(f==='loginForm'){S.user=true;S.name=($('#lEmail').value.split('@')[0]||'사용자')+'님';$('#loginDlg').close();render();toast('로그인했어요')}
